@@ -29,9 +29,9 @@ export const handler = async (event, context) => {
       };
     }
 
-    // Optimized prompt requesting 2 quiz questions per stage to prevent 30s timeouts
+    // Explicitly request ultra-concise answers to stay under 5 seconds execution time
     const systemPrompt = `
-      You are an expert curriculum designer and teacher. 
+      You are an expert curriculum designer. 
       Create a comprehensive, 5-stage learning roadmap for the topic: "${goalText}".
       
       You must return a JSON object with this exact structure:
@@ -42,19 +42,19 @@ export const handler = async (event, context) => {
           {
             "id": "stage-1",
             "title": "Stage Title",
-            "description": "Short summary of what this stage achieves",
+            "description": "Short 1-sentence stage summary",
             "duration": "e.g. 1 Week",
             "subtopics": [
-              { "title": "Concept Name", "desc": "Brief action item explaining this task" },
-              { "title": "Concept Name 2", "desc": "Brief action item explaining this task" },
-              { "title": "Concept Name 3", "desc": "Brief action item explaining this task" }
+              { "title": "Concept Name", "desc": "Short 1-sentence task action item" },
+              { "title": "Concept Name 2", "desc": "Short 1-sentence task action item" },
+              { "title": "Concept Name 3", "desc": "Short 1-sentence task action item" }
             ],
             "quiz": [
               {
                 "question": "A multiple choice question testing concepts from this stage?",
-                "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+                "options": ["Option A", "Option B", "Option C", "Option D"],
                 "correctIndex": 0,
-                "explanation": "Detailed explanation of why this option is correct."
+                "explanation": "Short 1-sentence explanation."
               }
             ]
           }
@@ -64,11 +64,12 @@ export const handler = async (event, context) => {
       Requirements:
       - Generate exactly 5 stages.
       - Each stage must have exactly 3 subtopics.
-      - Each stage must contain exactly 2 high-quality, educational multiple choice questions.
+      - Each stage must contain exactly 2 multiple choice questions.
+      - Make all descriptions and explanations extremely short (max 12 words per sentence) to optimize speed.
       - Return ONLY the clean JSON output. Do not include markdown code block backticks.
     `;
 
-    // Fetch to OpenRouter (using native fetch in Node 18+)
+    // Fetch to OpenRouter using the ultra-fast google/gemini-2.0-flash-exp:free model
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -78,7 +79,7 @@ export const handler = async (event, context) => {
         'X-Title': 'LearnLoop'
       },
       body: JSON.stringify({
-        model: "openrouter/free",
+        model: "google/gemini-2.0-flash-exp:free", // Ultra-fast model skipping queue delays
         messages: [{ role: "user", content: systemPrompt }],
         response_format: { type: "json_object" }
       })

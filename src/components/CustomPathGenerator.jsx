@@ -58,7 +58,7 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
         const requestBody = isGemini 
           ? { contents: [{ parts: [{ text: getPromptText(goalText) }] }] }
           : {
-              model: "openrouter/free",
+              model: "google/gemini-2.0-flash-exp:free",
               messages: [{ role: "user", content: getPromptText(goalText) }],
               response_format: { type: "json_object" }
             };
@@ -174,19 +174,19 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
           {
             "id": "stage-1",
             "title": "Stage Title",
-            "description": "Short summary of what this stage achieves",
+            "description": "Short 1-sentence stage summary",
             "duration": "e.g. 1 Week",
             "subtopics": [
-              { "title": "Concept Name", "desc": "Brief action item explaining this task" },
-              { "title": "Concept Name 2", "desc": "Brief action item explaining this task" },
-              { "title": "Concept Name 3", "desc": "Brief action item explaining this task" }
+              { "title": "Concept Name", "desc": "Short 1-sentence task action item" },
+              { "title": "Concept Name 2", "desc": "Short 1-sentence task action item" },
+              { "title": "Concept Name 3", "desc": "Short 1-sentence task action item" }
             ],
             "quiz": [
               {
                 "question": "A multiple choice question testing concepts from this stage?",
-                "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+                "options": ["Option A", "Option B", "Option C", "Option D"],
                 "correctIndex": 0,
-                "explanation": "Detailed explanation of why this option is correct."
+                "explanation": "Short 1-sentence explanation."
               }
             ]
           }
@@ -197,9 +197,11 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
       - Generate exactly 5 stages.
       - Each stage must have exactly 3 subtopics.
       - Each stage must contain exactly 2 multiple choice questions.
+      - Make all descriptions and explanations extremely short (max 12 words per sentence) to optimize speed.
       - Return ONLY the clean JSON output. Do not include markdown code block backticks.
     `;
   };
+
 
   return (
     <div className="flex-1 w-full max-w-xl mx-auto px-6 py-12 flex flex-col justify-center animate-fade-in">
