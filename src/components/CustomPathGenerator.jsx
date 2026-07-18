@@ -2,6 +2,12 @@ import React, { useState, useEffect } from 'react';
 import * as Icons from 'lucide-react';
 
 export default function CustomPathGenerator({ onGenerateCustomTopic }) {
+  const [provider, setProvider] = useState(() => localStorage.getItem('learnloop_ai_provider') || 'gemini');
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('learnloop_gemini_key') || '');
+  const [groqKey, setGroqKey] = useState(() => localStorage.getItem('learnloop_groq_key') || '');
+  const [openrouterKey, setOpenrouterKey] = useState(() => localStorage.getItem('learnloop_openrouter_key') || '');
+
+  const [tempKey, setTempKey] = useState('');
   const [customGoal, setCustomGoal] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -14,6 +20,14 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
     { title: "Drafting quizzes", desc: "Generating multiple choice question blocks for all 5 stages." },
     { title: "Finalizing configurations", desc: "Compiling custom modules and caching to local files." }
   ];
+
+  // Resolve active key for the currently selected provider
+  const getActiveKey = () => {
+    if (provider === 'gemini') return geminiKey;
+    if (provider === 'groq') return groqKey;
+    if (provider === 'openrouter') return openrouterKey;
+    return '';
+  };
 
   useEffect(() => {
     let interval;
@@ -30,50 +44,141 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
     return () => clearInterval(interval);
   }, [isGenerating]);
 
+  const handleSaveKey = (e) => {
+    e.preventDefault();
+    const cleanKey = tempKey.trim();
+    if (!cleanKey) return;
+
+    if (provider === 'gemini') {
+      localStorage.setItem('learnloop_gemini_key', cleanKey);
+      setGeminiKey(cleanKey);
+    } else if (provider === 'groq') {
+      localStorage.setItem('learnloop_groq_key', cleanKey);
+      setGroqKey(cleanKey);
+    } else if (provider === 'openrouter') {
+      localStorage.setItem('learnloop_openrouter_key', cleanKey);
+      setOpenrouterKey(cleanKey);
+    }
+
+    localStorage.setItem('learnloop_ai_provider', provider);
+    setTempKey('');
+    setErrorMsg('');
+  };
+
+  const handleClearKey = () => {
+    if (provider === 'gemini') {
+      localStorage.removeItem('learnloop_gemini_key');
+      setGeminiKey('');
+    } else if (provider === 'groq') {
+      localStorage.removeItem('learnloop_groq_key');
+      setGroqKey('');
+    } else if (provider === 'openrouter') {
+      localStorage.removeItem('learnloop_openrouter_key');
+      setOpenrouterKey('');
+    }
+    setErrorMsg('');
+  };
+
+  const handleProviderChange = (newProvider) => {
+    setProvider(newProvider);
+    localStorage.setItem('learnloop_ai_provider', newProvider);
+    setTempKey('');
+    setErrorMsg('');
+  };
+
   const handleStartGenerate = async (e) => {
     e.preventDefault();
     const goalText = customGoal.trim();
-    if (!goalText) return;
+    const activeKey = getActiveKey();
+    if (!goalText || !activeKey) return;
 
     setIsGenerating(true);
     setCurrentStep(0);
     setErrorMsg('');
 
+    // System prompt requesting structured output
+    const systemPrompt = `
+      You are an expert curriculum designer. 
+      Create a comprehensive, 5-stage learning roadmap for the topic: "${goalText}".
+      
+      You must return a JSON object with this exact structure:
+      {
+        "title": "Clean concise title of this path",
+        "description": "Short 1-sentence overview description",
+        "stages": [
+          {
+            "id": "stage-1",
+            "title": "Stage Title",
+            "description": "Short summary of what this stage achieves",
+            "duration": "e.g. 1 Week",
+            "subtopics": [
+              { "title": "Concept Name", "desc": "Brief action item explaining this task" },
+              { "title": "Concept Name 2", "desc": "Brief action item explaining this task" },
+              { "title": "Concept Name 3", "desc": "Brief action item explaining this task" }
+            ],
+            "quiz": [
+              {
+                "question": "A multiple choice question testing concepts from this stage?",
+                "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+                "correctIndex": 0,
+                "explanation": "Detailed explanation of why this option is correct."
+              }
+            ]
+          }
+        ]
+      }
+
+      Requirements:
+      - Generate exactly 5 stages.
+      - Each stage must have exactly 3 subtopics.
+      - Each stage must contain exactly 5 multiple choice questions.
+      - Return ONLY the clean JSON output. Do not include markdown code block backticks.
+    `;
+
     try {
       let rawText = '';
-      
-      // Determine if running locally and a dev key is stored in localStorage
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const devKey = localStorage.getItem('learnloop_openrouter_key') || localStorage.getItem('learnloop_gemini_key');
 
-      if (isLocal && devKey) {
-        // --- LOCAL DEVELOPMENT FALLBACK (Direct Client Fetch) ---
-        console.log("Local environment detected with dev key. Fetching directly from client...");
-        
-        const isGemini = devKey.startsWith('AIzaSy');
-        const endpoint = isGemini 
-          ? `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${devKey}`
-          : 'https://openrouter.ai/api/v1/chat/completions';
-          
-        const requestBody = isGemini 
-          ? { contents: [{ parts: [{ text: getPromptText(goalText) }] }] }
-          : {
-              model: "google/gemini-2.0-flash-exp:free",
-              messages: [{ role: "user", content: getPromptText(goalText) }],
-              response_format: { type: "json_object" }
-            };
+      if (provider === 'gemini') {
+        let selectedModel = "gemini-1.5-flash";
+        let availableModels = [];
 
-        const headers = { 'Content-Type': 'application/json' };
-        if (!isGemini) {
-          headers['Authorization'] = `Bearer ${devKey}`;
-          headers['X-Title'] = 'LearnLoop Dev';
+        try {
+          const listResponse = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models?key=${activeKey}`
+          );
+          if (listResponse.ok) {
+            const listData = await listResponse.json();
+            if (listData.models && Array.isArray(listData.models)) {
+              availableModels = listData.models.map(m => m.name.replace("models/", ""));
+              const preferred = ["gemini-1.5-flash", "gemini-1.5-flash-latest", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-pro"];
+              const matched = preferred.find(p => availableModels.includes(p));
+              if (matched) selectedModel = matched;
+              else if (availableModels.length > 0) selectedModel = availableModels[0];
+            }
+          }
+        } catch (e) {
+          console.warn("Failed model catalog query", e);
         }
 
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(requestBody)
-        });
+        let response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${activeKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }] })
+          }
+        );
+
+        if (!response.ok) {
+          response = await fetch(
+            `https://generativelanguage.googleapis.com/v1/models/${selectedModel}:generateContent?key=${activeKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }] })
+            }
+          );
+        }
 
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
@@ -81,21 +186,55 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
         }
 
         const resData = await response.json();
-        rawText = isGemini ? resData.candidates[0].content.parts[0].text : resData.choices[0].message.content;
+        rawText = resData.candidates[0].content.parts[0].text;
 
-      } else {
-        // --- PRODUCTION SECURE SERVERLESS FETCH ---
-        const response = await fetch('/api/generate-path', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ goalText })
-        });
+      } else if (provider === 'groq') {
+        const response = await fetch(
+          'https://api.groq.com/openai/v1/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${activeKey}`
+            },
+            body: JSON.stringify({
+              model: "llama3-8b-8192",
+              messages: [{ role: "user", content: systemPrompt }],
+              response_format: { type: "json_object" }
+            })
+          }
+        );
 
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
-          throw new Error(errData?.error?.message || "Failed to communicate with Netlify backend. Verify OpenRouter API key environment variable is configured.");
+          throw new Error(errData?.error?.message || `HTTP ${response.status} Error`);
+        }
+
+        const resData = await response.json();
+        rawText = resData.choices[0].message.content;
+
+      } else if (provider === 'openrouter') {
+        const response = await fetch(
+          'https://openrouter.ai/api/v1/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${activeKey}`,
+              'HTTP-Referer': 'http://localhost:5173',
+              'X-Title': 'LearnLoop'
+            },
+            body: JSON.stringify({
+              model: "openrouter/free",
+              messages: [{ role: "user", content: systemPrompt }],
+              response_format: { type: "json_object" }
+            })
+          }
+        );
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${response.status} Error`);
         }
 
         const resData = await response.json();
@@ -112,7 +251,7 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
       const parsedData = JSON.parse(rawText);
 
       if (!parsedData.title || !parsedData.stages || !Array.isArray(parsedData.stages)) {
-        throw new Error("Invalid structure returned by AI model.");
+        throw new Error("Invalid format returned by the AI provider.");
       }
 
       const topicId = "custom-" + Date.now();
@@ -155,53 +294,13 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
 
     } catch (err) {
       console.error("Generator execution error:", err);
-      setErrorMsg(err.message || "Failed to generate path. Please try again.");
+      setErrorMsg(err.message || "Failed to generate path. Make sure your API key is valid.");
       setIsGenerating(false);
     }
   };
 
-  // Helper prompt compiler
-  const getPromptText = (goalText) => {
-    return `
-      You are an expert curriculum designer. 
-      Create a comprehensive, 5-stage learning roadmap for the topic: "${goalText}".
-      
-      You must return a JSON object with this exact structure:
-      {
-        "title": "Clean concise title of this path",
-        "description": "Short 1-sentence overview description",
-        "stages": [
-          {
-            "id": "stage-1",
-            "title": "Stage Title",
-            "description": "Short 1-sentence stage summary",
-            "duration": "e.g. 1 Week",
-            "subtopics": [
-              { "title": "Concept Name", "desc": "Short 1-sentence task action item" },
-              { "title": "Concept Name 2", "desc": "Short 1-sentence task action item" },
-              { "title": "Concept Name 3", "desc": "Short 1-sentence task action item" }
-            ],
-            "quiz": [
-              {
-                "question": "A multiple choice question testing concepts from this stage?",
-                "options": ["Option A", "Option B", "Option C", "Option D"],
-                "correctIndex": 0,
-                "explanation": "Short 1-sentence explanation."
-              }
-            ]
-          }
-        ]
-      }
-
-      Requirements:
-      - Generate exactly 5 stages.
-      - Each stage must have exactly 3 subtopics.
-      - Each stage must contain exactly 2 multiple choice questions.
-      - Make all descriptions and explanations extremely short (max 12 words per sentence) to optimize speed.
-      - Return ONLY the clean JSON output. Do not include markdown code block backticks.
-    `;
-  };
-
+  const activeKeyVal = getActiveKey();
+  const providerLabel = provider === 'gemini' ? 'Google Gemini' : provider === 'groq' ? 'Groq (Llama 3)' : 'OpenRouter';
 
   return (
     <div className="flex-1 w-full max-w-xl mx-auto px-6 py-12 flex flex-col justify-center animate-fade-in">
@@ -209,7 +308,7 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
         
         {!isGenerating ? (
           <div className="animate-fade-in">
-            {/* Header info */}
+            {/* Logo and title */}
             <div className="text-center mb-6">
               <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-3">
                 <Icons.Wand2 className="w-5 h-5" />
@@ -219,42 +318,127 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
                 Custom Roadmap Generator
               </h2>
               <p className="text-zinc-400 text-xs mt-1.5 leading-relaxed max-w-sm mx-auto text-center">
-                Input your learning goal. The platform backend will securely call OpenRouter to construct a custom 5-stage roadmap and 25 practice quiz questions.
+                Configure your API key and input your goal. The selected AI model will generate a custom 5-stage roadmap and 25 practice quiz questions.
               </p>
             </div>
 
-            {/* Simple generator form */}
-            <form onSubmit={handleStartGenerate} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                  What would you like to learn?
-                </label>
-                
-                <textarea
-                  required
-                  rows="3"
-                  value={customGoal}
-                  onChange={(e) => setCustomGoal(e.target.value)}
-                  placeholder="e.g. Master Java OOP concepts, or build responsive HTML layout structures..."
-                  className="w-full p-3.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-100 text-xs focus:border-zinc-700 outline-none transition-all resize-none placeholder-zinc-650"
-                />
-              </div>
-
-              {errorMsg && (
-                <div className="p-3 rounded-lg border border-red-500/10 bg-red-500/5 text-red-400 text-xs flex items-start gap-2">
-                  <Icons.AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <span className="leading-snug">{errorMsg}</span>
-                </div>
-              )}
-
+            {/* Provider Tabs (Always visible so they can toggle anytime) */}
+            <div className="flex border border-zinc-800 bg-zinc-950 p-1 rounded-lg mb-6">
               <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer"
+                type="button"
+                onClick={() => handleProviderChange('gemini')}
+                className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  provider === 'gemini' ? 'bg-zinc-850 text-zinc-50 border border-zinc-700/30' : 'text-zinc-500'
+                }`}
               >
-                <Icons.Sparkles className="w-3.5 h-3.5" />
-                <span>Generate Custom Pathway</span>
+                Google Gemini
               </button>
-            </form>
+              <button
+                type="button"
+                onClick={() => handleProviderChange('groq')}
+                className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  provider === 'groq' ? 'bg-zinc-850 text-zinc-50 border border-zinc-700/30' : 'text-zinc-500'
+                }`}
+              >
+                Groq (Llama 3)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleProviderChange('openrouter')}
+                className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  provider === 'openrouter' ? 'bg-zinc-850 text-zinc-50 border border-zinc-700/30' : 'text-zinc-500'
+                }`}
+              >
+                OpenRouter
+              </button>
+            </div>
+
+            {/* Key entry layout if key not set */}
+            {!activeKeyVal ? (
+              <form onSubmit={handleSaveKey} className="space-y-4 animate-fade-in">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    {providerLabel} API Key Required
+                  </label>
+                  <input
+                    required
+                    type="password"
+                    value={tempKey}
+                    onChange={(e) => setTempKey(e.target.value)}
+                    placeholder={provider === 'gemini' ? 'AIzaSy...' : provider === 'groq' ? 'gsk_...' : 'sk-or-...'}
+                    className="w-full px-3.5 py-2 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-100 text-xs focus:border-zinc-700 outline-none transition-all placeholder-zinc-750"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2 rounded text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer"
+                >
+                  Save API Key
+                </button>
+
+                <div className="pt-2 text-[10px] text-zinc-500 leading-normal flex items-start gap-1.5">
+                  <Icons.Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  <span>
+                    {provider === 'gemini' && (
+                      <span>Get your key for free at the <a href="https://aistudio.google.com/" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">Google AI Studio portal</a>.</span>
+                    )}
+                    {provider === 'groq' && (
+                      <span>Get your free key with high limits at the <a href="https://console.groq.com/" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">Groq Console portal</a>.</span>
+                    )}
+                    {provider === 'openrouter' && (
+                      <span>Get your free key at the <a href="https://openrouter.ai/" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">OpenRouter portal</a>.</span>
+                    )}
+                  </span>
+                </div>
+              </form>
+            ) : (
+              /* Goal entry layout if key is set */
+              <form onSubmit={handleStartGenerate} className="space-y-4 animate-fade-in">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                    What would you like to learn?
+                  </label>
+                  
+                  <textarea
+                    required
+                    rows="3"
+                    value={customGoal}
+                    onChange={(e) => setCustomGoal(e.target.value)}
+                    placeholder="e.g. Master Java OOP concepts, or build responsive HTML layout structures..."
+                    className="w-full p-3.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-100 text-xs focus:border-zinc-700 outline-none transition-all resize-none placeholder-zinc-650"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="p-3 rounded-lg border border-red-500/10 bg-red-500/5 text-red-400 text-xs flex items-start gap-2">
+                    <Icons.AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span className="leading-snug">{errorMsg}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer"
+                >
+                  <Icons.Sparkles className="w-3.5 h-3.5" />
+                  <span>Generate Live AI Pathway</span>
+                </button>
+
+                <div className="mt-5 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-[10px] text-zinc-500">
+                  <span className="flex items-center gap-1">
+                    <Icons.Check className="w-3 h-3 text-emerald-400" />
+                    <span>Active Key: {providerLabel}</span>
+                  </span>
+                  <button 
+                    onClick={handleClearKey}
+                    className="text-red-400 hover:underline cursor-pointer"
+                  >
+                    Clear API Key
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         ) : (
           /* State 3: Generating Loader */
@@ -263,7 +447,7 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
               <div className="relative inline-flex items-center justify-center mb-3">
                 <div className="w-8 h-8 rounded-full border-2 border-zinc-800 border-t-indigo-500 animate-spin" />
               </div>
-              <h3 className="text-sm font-semibold text-zinc-200">Querying Serverless AI Backend...</h3>
+              <h3 className="text-sm font-semibold text-zinc-200">Querying {providerLabel}...</h3>
               <p className="text-[10px] text-zinc-500 mt-1 max-w-xs mx-auto truncate">
                 "{customGoal}"
               </p>
