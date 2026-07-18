@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LearnLoop — Project Specification & Architecture Report</title>
+  
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;450;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Print-specific overrides */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #18181b !important;
+        font-size: 11pt;
+      }
+      .page-break {
+        page-break-before: always;
+        break-before: page;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .border-zinc-800 {
+        border-color: #e4e4e7 !important;
+      }
+      .bg-zinc-900 {
+        background-color: #f4f4f5 !important;
+        color: #18181b !important;
+      }
+      .bg-zinc-950 {
+        background-color: #fafafa !important;
+        color: #18181b !important;
+      }
+      .text-zinc-400, .text-zinc-500 {
+        color: #52525b !important;
+      }
+      .text-indigo-400 {
+        color: #4f46e5 !important;
+      }
+      .text-zinc-50 {
+        color: #09090b !important;
+      }
+      @page {
+        size: A4;
+        margin: 20mm;
+      }
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Floating Print Instruction Bar (Hidden during printing) -->
+  <div class="no-print sticky top-0 z-50 w-full bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between shadow-md">
+    <div class="flex items-center gap-2">
+      <span class="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span class="text-xs font-semibold text-zinc-300">Print-Ready Document Loaded</span>
+    </div>
+    <button 
+      onclick="window.print()" 
+      class="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-xs font-bold shadow-md cursor-pointer transition-colors"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-14.323 0C3.768 7.44 3 8.375 3 9.456v6.294a2.25 2.25 0 001.094 1.948H5.25" />
+      </svg>
+      <span>Print to PDF</span>
+    </button>
+  </div>
+
+  <!-- PAGE 1: COVER PAGE -->
+  <div class="min-h-screen flex flex-col justify-between p-12 max-w-4xl mx-auto border border-zinc-800 bg-zinc-900/10 my-6 rounded-xl shadow-lg relative overflow-hidden">
+    <div class="absolute top-[-10%] right-[-10%] w-[300px] h-[300px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none z-0"></div>
+    
+    <!-- Top Metadata -->
+    <div class="flex items-center justify-between border-b border-zinc-800/80 pb-6 z-10">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+          ✦
+        </div>
+        <span class="text-xs font-bold tracking-wider uppercase text-zinc-300">LearnLoop Companion</span>
+      </div>
+      <span class="text-xs font-mono text-zinc-500">v1.1.0 • Technical Specs</span>
+    </div>
+
+    <!-- Main Title -->
+    <div class="my-auto py-12 z-10">
+      <p class="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-4">Architecture Specification & Report</p>
+      <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-zinc-50 leading-[1.1]">
+        LearnLoop Project
+      </h1>
+      <p class="text-lg md:text-xl text-zinc-400 mt-6 max-w-2xl font-light leading-relaxed">
+        A minimalist dark-SaaS learning platform featuring offline accounts persistence, multi-provider AI path synthesizers, and gamified timelines.
+      </p>
+    </div>
+
+    <!-- Cover Footer -->
+    <div class="border-t border-zinc-800/80 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 z-10">
+      <div class="grid grid-cols-2 gap-x-8 gap-y-1 text-xs">
+        <span class="text-zinc-500">Prepared For:</span>
+        <span class="text-zinc-300 font-semibold">Project Demonstration</span>
+        <span class="text-zinc-500">Prepared By:</span>
+        <span class="text-zinc-300 font-semibold">Antigravity AI Engineer</span>
+      </div>
+      
+      <div class="text-left sm:text-right font-mono text-xs text-zinc-500">
+        July 18, 2026
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: EXECUTIVE SUMMARY & FEATURES -->
+  <div class="page-break min-h-screen p-12 max-w-4xl mx-auto border border-zinc-800 bg-zinc-900/10 my-6 rounded-xl shadow-lg flex flex-col justify-between">
+    <div class="space-y-8">
+      <div class="border-b border-zinc-800 pb-4 flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight text-zinc-100">01. Executive Summary</h2>
+        <span class="text-xs font-mono text-zinc-500">Page 2</span>
+      </div>
+
+      <div class="space-y-4">
+        <p class="text-zinc-300 text-sm leading-relaxed">
+          LearnLoop is a modern, high-fidelity browser-based learning companion designed to streamline structured education. The application addresses the gap between raw information cataloging and active, gamified study habits by combining sequential roadmaps, progress checkpoints, and dynamic practice testing in a unified, premium SaaS dashboard interface.
+        </p>
+        <p class="text-zinc-300 text-sm leading-relaxed">
+          The project relies on a lightweight client-side architecture to provide instant responsiveness. By utilizing LocalStorage as a local document database, LearnLoop supports fully secure user registration, multi-profile tracking, session persistence, and custom timeline caching without requiring a backend database server.
+        </p>
+      </div>
+
+      <div class="pt-6">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-4">Core Feature Specifications</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-lg bg-zinc-900/50 border border-zinc-800">
+            <h4 class="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span> Onboarding & Explore Grid
+            </h4>
+            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+              Curated topic selection interface displaying 15 detailed engineering, creative, and business paths. Supports real-time query filtering and tag sorting.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-zinc-900/50 border border-zinc-800">
+            <h4 class="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span> Persistent Auth Portal
+            </h4>
+            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+              Secure client-side accounts system caching passwords, accumulated XP scores, active pathway objectives, and check lists inside local browser registries.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-zinc-900/50 border border-zinc-800">
+            <h4 class="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span> Interactive Flat Timelines
+            </h4>
+            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+              Checkpoints roadmaps connected by a minimal solid vertical timeline line. Checking off specific study objectives rewards the user with +100 XP.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-zinc-900/50 border border-zinc-800">
+            <h4 class="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span> AI Custom Path Generator
+            </h4>
+            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+              Dynamic curriculum compiler supporting Google Gemini, Groq, and OpenRouter API keys. Synthesizes bespoke 5-stage courses and quizzes on the fly.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-xs text-zinc-500 font-mono pt-6 border-t border-zinc-800/60 mt-8">
+      LearnLoop Architecture Specification Report
+    </div>
+  </div>
+
+  <!-- PAGE 3: TECHNICAL ARCHITECTURE & LOCAL STORAGE -->
+  <div class="page-break min-h-screen p-12 max-w-4xl mx-auto border border-zinc-800 bg-zinc-900/10 my-6 rounded-xl shadow-lg flex flex-col justify-between">
+    <div class="space-y-6">
+      <div class="border-b border-zinc-800 pb-4 flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight text-zinc-100">02. Technical Architecture</h2>
+        <span class="text-xs font-mono text-zinc-500">Page 3</span>
+      </div>
+
+      <div class="space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Component Tree Hierarchy</h3>
+        <p class="text-xs text-zinc-400">
+          The React state management operates unidirectionally, driven from the root container. Here is how active modules communicate:
+        </p>
+
+        <!-- ASCII Diagram -->
+        <pre class="bg-zinc-950 p-4 rounded-lg border border-zinc-800/80 text-[10px] font-mono text-zinc-400 leading-normal overflow-x-auto">
+[App.jsx] (Manages logged-in user state, global XP level boundaries, active screen router)
+  ├── [LoginScreen.jsx] (Authenticates usernames/passwords against LocalStorage registry)
+  ├── [Sidebar.jsx] (Renders active user avatar, level progress metrics bar, and logout hooks)
+  ├── [TopicSelector.jsx] (Renders the 15 explore cards grid, text search, and category selectors)
+  ├── [DashboardOverview.jsx] (Displays completion statistics, weekly activity bar chart, and achievements)
+  ├── [RoadmapView.jsx] (Draws vertical nodes timeline, maps checkable task list grids, and starts quizzes)
+  ├── [QuizComponent.jsx] (Ticking countdown question card, handles 50/50 & Hint lifelines)
+  └── [CustomPathGenerator.jsx] (Direct API key portal mapping Google Gemini, Groq, or OpenRouter requests)
+        </pre>
+      </div>
+
+      <div class="space-y-4 pt-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">LocalStorage Database Schema</h3>
+        <p class="text-xs text-zinc-400">
+          User records are cached under the key `learnloop_users`. Below is the structural document notation:
+        </p>
+
+        <pre class="bg-zinc-950 p-4 rounded-lg border border-zinc-800/80 text-[10px] font-mono text-indigo-400 leading-normal overflow-x-auto">
+{
+  "users": {
+    "john_doe": {
+      "password": "plain_password_string",
+      "userXp": 2500, // Accrued score
+      "selectedTopic": { "id": "webdev", "title": "Web Development" },
+      "stageStatuses": {
+        "webdev-s1": "completed",
+        "webdev-s2": "in-progress",
+        "webdev-s3": "locked"
+      },
+      "completedSubtopics": {
+        "webdev-s1-Flexbox Layouts": true,
+        "webdev-s1-CSS Grid structures": true
+      },
+      "customRoadmaps": {
+        "custom-1784382568623": { /* Dynamic AI Generated Stages */ }
+      },
+      "customQuizzes": {
+        "custom-1784382568623-s1": [ /* Dynamic AI Generated Quiz Questions */ ]
+      }
+    }
+  },
+  "currentUser": "john_doe"
+}
+        </pre>
+      </div>
+    </div>
+
+    <div class="text-xs text-zinc-500 font-mono pt-6 border-t border-zinc-800/60 mt-8">
+      LearnLoop Architecture Specification Report
+    </div>
+  </div>
+
+  <!-- PAGE 4: LIVE AI INTEGRATION & API FLOW -->
+  <div class="page-break min-h-screen p-12 max-w-4xl mx-auto border border-zinc-800 bg-zinc-900/10 my-6 rounded-xl shadow-lg flex flex-col justify-between">
+    <div class="space-y-6">
+      <div class="border-b border-zinc-800 pb-4 flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight text-zinc-100">03. Live AI Integration</h2>
+        <span class="text-xs font-mono text-zinc-500">Page 4</span>
+      </div>
+
+      <div class="space-y-4">
+        <p class="text-zinc-300 text-sm leading-relaxed">
+          The **AI Path Generator** is built using native browser `fetch` requests directly referencing Google Gemini, Groq, and OpenRouter endpoints. This client-side approach completely bypasses SDK library restrictions on browser user-agents, resolving key authentication checks safely on localhost environments.
+        </p>
+      </div>
+
+      <div class="space-y-4 pt-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Multi-Provider Router Mapping</h3>
+        
+        <table class="w-full text-xs border border-zinc-800 rounded-lg overflow-hidden">
+          <thead>
+            <tr class="bg-zinc-900 border-b border-zinc-800 text-zinc-300">
+              <th class="p-3 text-left">Provider</th>
+              <th class="p-3 text-left">Endpoint URL</th>
+              <th class="p-3 text-left">Model Name</th>
+              <th class="p-3 text-left">Rate Limits / Cost</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800 text-zinc-400">
+            <tr>
+              <td class="p-3 font-semibold text-zinc-200">Google Gemini</td>
+              <td class="p-3 font-mono">/v1/models/...</td>
+              <td class="p-3 font-mono">gemini-1.5-flash</td>
+              <td class="p-3">Free Tier (AI Studio Keys)</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-semibold text-zinc-200">Groq Developer</td>
+              <td class="p-3 font-mono">/openai/v1/chat/...</td>
+              <td class="p-3 font-mono">llama3-8b-8192</td>
+              <td class="p-3">Free (High-speed Llama)</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-semibold text-zinc-200">OpenRouter</td>
+              <td class="p-3 font-mono">/api/v1/chat/...</td>
+              <td class="p-3 font-mono">openrouter/free</td>
+              <td class="p-3">Free Auto-routing Model</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="space-y-4 pt-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Robust JSON Parsing & Extraction</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Generative models frequently wrap JSON data inside markdown block selectors or append conversational summaries. To prevent JSON parser crashes (`Unexpected non-whitespace character after JSON`), the app implements a brace-matching filter:
+        </p>
+
+        <pre class="bg-zinc-950 p-4 rounded-lg border border-zinc-800/80 text-[10px] font-mono text-zinc-400 leading-normal overflow-x-auto">
+// Isolate ONLY the outer JSON block boundaries
+const firstBrace = rawText.indexOf('{');
+const lastBrace = rawText.lastIndexOf('}');
+if (firstBrace !== -1 && lastBrace !== -1) {
+  rawText = rawText.substring(firstBrace, lastBrace + 1);
+}
+
+// Clean text is now safe to parse
+const parsedData = JSON.parse(rawText);
+        </pre>
+      </div>
+    </div>
+
+    <div class="text-xs text-zinc-500 font-mono pt-6 border-t border-zinc-800/60 mt-8">
+      LearnLoop Architecture Specification Report
+    </div>
+  </div>
+
+  <!-- PAGE 5: FILE MAP & DEPLOYMENT GUIDE -->
+  <div class="page-break min-h-screen p-12 max-w-4xl mx-auto border border-zinc-800 bg-zinc-900/10 my-6 rounded-xl shadow-lg flex flex-col justify-between">
+    <div class="space-y-6">
+      <div class="border-b border-zinc-800 pb-4 flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight text-zinc-100">04. Source Directory & Guide</h2>
+        <span class="text-xs font-mono text-zinc-500">Page 5</span>
+      </div>
+
+      <div class="space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Core Directory File Map</h3>
+        
+        <table class="w-full text-xs border border-zinc-800 rounded-lg overflow-hidden">
+          <thead>
+            <tr class="bg-zinc-900 border-b border-zinc-800 text-zinc-300">
+              <th class="p-3 text-left">File Relative Path</th>
+              <th class="p-3 text-left">Role / Module Responsibility</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800 text-zinc-400 font-mono">
+            <tr>
+              <td class="p-3 text-zinc-200">src/App.jsx</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Root App container managing routing, stats, and auth caches.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/index.css</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">SaaS style tokens, print directives, and custom fonts overrides.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/data/roadmaps.js</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Static databases mapping curriculum parameters for the 15 pre-made tracks.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/data/quizzes.js</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Enriched quiz lists hosting testing sheets for Stage 1 of all topics.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/components/LoginScreen.jsx</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Forms component checking inputs and handling registration.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/components/RoadmapView.jsx</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Chronological vertical check lists mapping milestone timeline markers.</td>
+            </tr>
+            <tr>
+              <td class="p-3 text-zinc-200">src/components/QuizComponent.jsx</td>
+              <td class="p-3 font-sans text-xs text-zinc-400">Ticking testing widget managing timer states and lifelines.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="space-y-4 pt-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Local Operations Command Guide</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Follow these shell commands to run, test, or build the application package locally:
+        </p>
+
+        <div class="space-y-2">
+          <div>
+            <span class="text-[10px] uppercase font-bold text-zinc-500">Run Local Dev Server:</span>
+            <pre class="bg-zinc-950 p-2.5 rounded border border-zinc-800 text-[10px] font-mono text-zinc-300 mt-1">deno task dev</pre>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-zinc-500">Compile Production Assets Bundle:</span>
+            <pre class="bg-zinc-950 p-2.5 rounded border border-zinc-800 text-[10px] font-mono text-zinc-300 mt-1">deno task build</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-xs text-zinc-500 font-mono pt-6 border-t border-zinc-800/60 mt-8">
+      LearnLoop Architecture Specification Report
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-serif: "Inter", sans-serif; /* Fallback to sans for serif so we use Inter globally */
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-background: #09090b; /* zinc-950 */
+  --color-foreground: #f4f4f5; /* zinc-100 */
+  --color-card: #18181b;       /* zinc-900 */
+  --color-card-foreground: #f4f4f5;
+  --color-primary: #6366f1;    /* indigo-500 */
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #27272a;  /* zinc-800 */
+  --color-secondary-foreground: #f4f4f5;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa; /* zinc-400 */
+  --color-accent: #6366f1;
+  --color-accent-foreground: #ffffff;
+  --color-border: #27272a;     /* zinc-800 */
+  --color-input: #27272a;
+  --color-ring: #6366f1;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted-foreground);
+}
+
+/* Minimalist Clean Panel */
+.glassmorphism {
+  background: #18181b; /* zinc-900 */
+  border: 1px solid var(--color-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.glassmorphism-interactive {
+  transition: all 0.2s ease;
+}
+.glassmorphism-interactive:hover {
+  background: #202024;
+  border-color: var(--color-muted-foreground);
+}
+
+/* Text Gradient Effect - Removed in favor of solid text/accent */
+.text-gradient {
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: unset;
+  color: var(--color-foreground);
+}
+
+/* Screen Shake for incorrect answers (Keep as functional validation feedback) */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: shake 0.3s ease-in-out;
+}
+
+/* Simple Fade/Slide for pages */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fadeInUp 0.2s ease-out forwards;
+}
+
+/* Remove all orbital animated blobs and noise textures */
+.noise-overlay,
+.animate-orbit-1,
+.animate-orbit-2,
+.purple-glow,
+.purple-glow-sm,
+.emerald-glow-sm {
+  background: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
