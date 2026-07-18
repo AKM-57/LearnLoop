@@ -29,6 +29,7 @@ export const handler = async (event, context) => {
       };
     }
 
+    // Optimized prompt requesting 2 quiz questions per stage to prevent 30s timeouts
     const systemPrompt = `
       You are an expert curriculum designer and teacher. 
       Create a comprehensive, 5-stage learning roadmap for the topic: "${goalText}".
@@ -63,16 +64,17 @@ export const handler = async (event, context) => {
       Requirements:
       - Generate exactly 5 stages.
       - Each stage must have exactly 3 subtopics.
-      - Each stage must contain exactly 5 high-quality, educational multiple choice questions.
+      - Each stage must contain exactly 2 high-quality, educational multiple choice questions.
       - Return ONLY the clean JSON output. Do not include markdown code block backticks.
     `;
 
-    // Direct fetch to OpenRouter API (utilizing native fetch in Node 18+)
+    // Fetch to OpenRouter (using native fetch in Node 18+)
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
+        'HTTP-Referer': 'https://netlify.com',
         'X-Title': 'LearnLoop'
       },
       body: JSON.stringify({
@@ -96,7 +98,7 @@ export const handler = async (event, context) => {
       statusCode: 200,
       headers: {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*" // CORS support
+        "Access-Control-Allow-Origin": "*"
       },
       body: JSON.stringify(resData)
     };

@@ -196,7 +196,7 @@ export default function CustomPathGenerator({ onGenerateCustomTopic }) {
       Requirements:
       - Generate exactly 5 stages.
       - Each stage must have exactly 3 subtopics.
-      - Each stage must contain exactly 5 multiple choice questions.
+      - Each stage must contain exactly 2 multiple choice questions.
       - Return ONLY the clean JSON output. Do not include markdown code block backticks.
     `;
   };
